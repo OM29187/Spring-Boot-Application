@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Employee</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .card {
+            width: 420px;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.1);
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            text-align: center;
+            color: #1e3d58;
+            margin-bottom: 25px;
+        }
+
+        label {
+            font-weight: 600;
+            display: block;
+            margin-top: 12px;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 4px;
+            border-radius: 8px;
+            border: 1px solid #d0d4d8;
+            font-size: 15px;
+            box-sizing: border-box;
+            transition: 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: #1e3d58;
+            box-shadow: 0 0 4px rgba(30, 61, 88, 0.3);
+            outline: none;
+        }
+
+        button {
+            margin-top: 20px;
+            width: 100%;
+            padding: 12px;
+            background: #1e3d58;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            background: #163246;
+        }
+
+        .link {
+            margin-top: 18px;
+            text-align: center;
+        }
+
+        .link a {
+            color: #1e3d58;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Edit Employee</h2>
+		<input type="hidden" id="empId">
+        <form id="editForm" onsubmit="return false;">
+
+            <label>Name</label>
+            <input type="text" id="name" required>
+
+            <label>Department</label>
+            <select id="department">
+                <option value="IT">IT</option>
+                <option value="HR">HR</option>
+                <option value="Finance">Finance</option>
+                <option value="Sales">Sales</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Operations">Operations</option>
+                <option value="Support">Support</option>
+                <option value="Development">Development</option>
+            </select>
+
+            <label>Salary</label>
+            <input type="number" id="salary" required>	
+
+            <button type="submit">Update Employee</button>
+        </form>
+
+        <div class="link">
+            <a href="/">⬅ Back to List</a>
+        </div>
+    </div>
+	<script>
+		
+		if (localStorage.getItem("loggedIn") !== "true") {
+		      window.location.href = "login.html";
+		  }
+	  // get id from URL
+	  const params = new URLSearchParams(window.location.search);
+	  let empId = params.get("id");
+
+	  console.log("raw empId from URL:", empId);
+
+	  if (!empId) {
+	    alert("Invalid Employee ID (no id in URL)");
+	    window.location.href = "/";
+	  }
+
+	  // normalize the id (trim, remove invisible chars)
+	  empId = empId.trim();
+	  console.log("normalized empId:", empId);
+
+	  // show it in hidden field if you have one
+	  const elId = document.getElementById("empId");
+	  if (elId) elId.value = empId;
+
+	  // fetch with encoding and detailed error handling
+	  fetch('/api/employees/' + encodeURIComponent(empId))
+	    .then(async res => {
+	      console.log("GET /api/employees/" + empId + " -> status:", res.status);
+	      if (!res.ok) {
+	        const text = await res.text().catch(() => '');
+	        console.error("GET error body:", text);
+	        alert("Employee not found or server error: " + res.status + (text ? " — " + text : ""));
+	        window.location.href = "/";
+	        throw new Error("fetch failed");
+	      }
+	      return res.json();
+	    })
+	    .then(emp => {
+	      console.log("employee payload:", emp);
+	      document.getElementById("name").value = emp.name ?? "";
+	      document.getElementById("department").value = emp.department ?? "";
+	      document.getElementById("salary").value = emp.salary ?? "";
+	    })
+	    .catch(err => {
+	      console.error("fetch() exception:", err);
+	    });
+	</script>
+	
+	<script>
+		if (localStorage.getItem("loggedIn") !== "true") {
+		    window.location.href = "login.html";
+		}
+
+	window.onload = function () {
+
+	  const params = new URLSearchParams(window.location.search);
+	  let empId = params.get("id");
+
+	  if (!empId) {
+	    alert("Invalid Employee ID");
+	    window.location.href = "/";
+	    return;
+	  }
+
+	  empId = empId.trim();
+	  document.getElementById("empId").value = empId;
+
+	  // Load existing employee
+	  fetch('/api/employees/' + encodeURIComponent(empId))
+	    .then(res => res.json())
+	    .then(emp => {
+	      document.getElementById("name").value = emp.name;
+	      document.getElementById("department").value = emp.department;
+	      document.getElementById("salary").value = emp.salary;
+	    });
+
+	  // ---------------------
+	  // UPDATE EMPLOYEE HERE
+	  // ---------------------
+	  document.getElementById("editForm").addEventListener("submit", async function(e) {
+	    e.preventDefault();   // 🔥 stops page refresh!
+
+	    const name = document.getElementById("name").value.trim();
+	    const dept = document.getElementById("department").value;
+	    const salary = Number(document.getElementById("salary").value);
+
+	    const response = await fetch('/api/employees/' + encodeURIComponent(empId), {
+	      method: "PUT",
+	      headers: { "Content-Type": "application/json" },
+	      body: JSON.stringify({ name, department: dept, salary })
+	    });
+
+	    if (!response.ok) {
+	      alert("Error updating employee.");
+	      return;
+	    }
+
+	    alert("Updated Successfully!");
+	    window.location.href = "/";
+	  });
+	};
+	</script>
+
+</body>
+</html>

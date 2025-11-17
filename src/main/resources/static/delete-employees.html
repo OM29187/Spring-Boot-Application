@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Delete Employees</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin: 40px;
+      background-color: #eef1f4;
+    }
+
+    h2 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 20px;
+    }
+
+    .table-card {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e6e6e6;
+      text-align: center;
+    }
+
+    th {
+      background-color: #f9f9f9;
+      font-weight: bold;
+      color: #2c3e50;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    th:hover {
+      background-color: #e7e7e7;
+    }
+
+    tr:hover {
+      background-color: #f4f7fa;
+    }
+
+    /* Buttons */
+    .large-btn {
+      display: block;
+      margin: 20px auto;
+      padding: 12px 25px;
+      background-color: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.2s;
+    }
+
+    .large-btn:hover {
+      background-color: #34495e;
+    }
+
+    /* Checkbox */
+    .delete-checkbox {
+      transform: scale(1.4);
+      cursor: pointer;
+    }
+
+    #selectAll {
+      transform: scale(1.5);
+      cursor: pointer;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .page-btn {
+      padding: 10px 18px;
+      background-color: #2c3e50;
+      color: white;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .page-btn:hover {
+      background-color: #34495e;
+    }
+
+    .page-active {
+      background-color: #1a242f !important;
+      font-weight: bold;
+    }
+
+  </style>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+
+<body>
+
+  <h2>Delete Employees</h2>
+
+  <div class="table-card">
+
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="selectAll"></th>
+          <th onclick="sortTable('id')">ID ⬍</th>
+          <th onclick="sortTable('name')">Name ⬍</th>
+          <th onclick="sortTable('department')">Department ⬍</th>
+          <th onclick="sortTable('salary')">Salary ⬍</th>
+        </tr>
+      </thead>
+
+      <tbody id="deleteTableBody">
+        <tr><td colspan="5">Loading...</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination" id="paginationControls"></div>
+
+  </div>
+
+  <button class="large-btn" onclick="confirmDelete()">✔ Confirm Delete</button>
+  <button class="large-btn" onclick="location.href='index.html'">⬅ Back</button>
+
+  <script>
+	if (localStorage.getItem("loggedIn") !== "true") {
+	      window.location.href = "login.html";
+	  }
+    let allEmployees = [];
+    let filteredEmployees = [];
+    const pageSize = 10;
+    let currentPage = 1;
+    let sortColumn = null;
+    let sortAsc = true;
+
+    function loadForDelete() {
+      $.ajax({
+        url: "/api/employees",
+        type: "GET",
+        dataType: "json",
+        success: function(data) {
+          allEmployees = data;
+          filteredEmployees = [...data];
+          renderTable();
+          renderPagination();
+        },
+        error: function() {
+          document.getElementById("deleteTableBody").innerHTML =
+            "<tr><td colspan='5'>Error loading data</td></tr>";
+        }
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("deleteTableBody");
+      tbody.innerHTML = "";
+
+      const start = (currentPage - 1) * pageSize;
+      const page = filteredEmployees.slice(start, start + pageSize);
+
+      page.forEach(emp => {
+        tbody.innerHTML += `
+          <tr>
+            <td><input type="checkbox" class="delete-checkbox" value="${emp.id}"></td>
+            <td>${emp.id}</td>
+            <td>${emp.name}</td>
+            <td>${emp.department}</td>
+            <td>${emp.salary}</td>
+          </tr>
+        `;
+      });
+    }
+
+    /* SELECT ALL (Current Page Only) */
+    document.addEventListener("change", function(e){
+      if (e.target.id === "selectAll") {
+        const checkboxes = document.querySelectorAll(".delete-checkbox");
+        checkboxes.forEach(cb => cb.checked = e.target.checked);
+      }
+    });
+
+    /* Sorting */
+    function sortTable(column) {
+      sortAsc = sortColumn === column ? !sortAsc : true;
+      sortColumn = column;
+
+      filteredEmployees.sort((a, b) => {
+        if (a[column] < b[column]) return sortAsc ? -1 : 1;
+        if (a[column] > b[column]) return sortAsc ? 1 : -1;
+        return 0;
+      });
+
+      renderTable();
+      renderPagination();
+    }
+
+    /* Pagination */
+    function renderPagination() {
+      const totalPages = Math.ceil(filteredEmployees.length / pageSize);
+      const pag = document.getElementById("paginationControls");
+      pag.innerHTML = "";
+
+      if (totalPages <= 1) return;
+
+      pag.innerHTML += `<button class="page-btn" onclick="goToPage(1)"><<</button>`;
+      pag.innerHTML += `<button class="page-btn" onclick="goToPage(currentPage - 1)"><</button>`;
+
+      for (let i = 1; i <= totalPages; i++) {
+        pag.innerHTML += `
+          <button class="page-btn ${i === currentPage ? 'page-active' : ''}"
+                  onclick="goToPage(${i})">${i}</button>`;
+      }
+
+      pag.innerHTML += `<button class="page-btn" onclick="goToPage(currentPage + 1)">></button>`;
+      pag.innerHTML += `<button class="page-btn" onclick="goToPage(${totalPages})">>></button>`;
+    }
+
+    function goToPage(page) {
+      const totalPages = Math.ceil(filteredEmployees.length / pageSize);
+      if (page < 1 || page > totalPages) return;
+
+      currentPage = page;
+      renderTable();
+      renderPagination();
+    }
+
+    /* DELETE */
+    function confirmDelete() {
+      const selected = [...document.querySelectorAll(".delete-checkbox:checked")]
+                        .map(cb => cb.value);
+
+      if (selected.length === 0) {
+        alert("Please select employees to delete.");
+        return;
+      }
+
+      if (!confirm("Delete selected employees?")) return;
+
+      selected.forEach(id => {
+        fetch("/api/employees/" + id, { method: "DELETE" });
+      });
+
+      alert("Deleted successfully!");
+      location.reload();
+    }
+
+    loadForDelete();
+
+  </script>
+
+</body>
+</html>

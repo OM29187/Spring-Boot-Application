@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Add Employee</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef1f5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 40px;
+    }
+
+    .container {
+      width: 420px;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #2c3e50;
+    }
+
+    label {
+      font-weight: bold;
+      margin-top: 10px;
+      display: block;
+      color: #333;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      margin-top: 5px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      background: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+
+    button:hover {
+      background: #1f2e3b;
+    }
+
+    .link {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .link a {
+      color: #2c3e50;
+      text-decoration: none;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h2>Add New Employee</h2>
+
+    <form id="empForm">
+
+      <label for="name">Employee Name</label>
+      <input type="text" id="name" placeholder="Enter Name" required>
+
+      <label for="department">Department</label>
+      <select id="department" required>
+        <option value="">-- Select Department --</option>
+        <option value="IT">IT</option>
+        <option value="HR">HR</option>
+        <option value="Finance">Finance</option>
+        <option value="Sales">Sales</option>
+        <option value="Marketing">Marketing</option>
+        <option value="Operations">Operations</option>
+        <option value="Support">Support</option>
+        <option value="Development">Development</option>
+      </select>
+
+      <label for="salary">Salary</label>
+      <input type="number" id="salary" placeholder="Enter Salary" required>
+
+      <button type="submit">Add Employee</button>
+    </form>
+
+    <div class="link">
+      <a href="/">⬅ Back to Employee List</a>
+    </div>
+  </div>
+
+  <script>
+	if (localStorage.getItem("loggedIn") !== "true") {
+	      window.location.href = "login.html";
+	  }
+
+	document.getElementById("empForm").addEventListener("submit", async function(e) {
+	  e.preventDefault();
+
+	  const emp = {
+	    name: document.getElementById("name").value,
+	    department: document.getElementById("department").value,
+	    salary: document.getElementById("salary").value
+	  };
+
+	  const response = await fetch("/api/employees", {
+	    method: "POST",
+	    headers: { "Content-Type": "application/json" },
+	    body: JSON.stringify(emp)
+	  });
+
+	  if (response.ok) {
+	    alert("Employee added successfully!");
+	    window.location.href = "/";
+	  } else {
+	    const errorText = await response.text();
+	    alert("⚠ " + errorText); // Shows popup warning
+	  }
+	});
+
+  </script>
+
+</body>
+</html>
